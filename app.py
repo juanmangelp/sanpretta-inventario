@@ -179,7 +179,7 @@ if "ok_count"      not in st.session_state: st.session_state.ok_count = 0
 if "err_count"     not in st.session_state: st.session_state.err_count = 0
 if "ultimo_estado" not in st.session_state: st.session_state.ultimo_estado = "—"
 if "ultimo_color"  not in st.session_state: st.session_state.ultimo_color = ""
-if "codigo_input"  not in st.session_state: st.session_state.codigo_input = ""
+if "input_key"     not in st.session_state: st.session_state.input_key = 0
 
 
 def agregar_log(msg, tipo="info"):
@@ -296,12 +296,10 @@ codigo = st.text_input(
     value="",
     placeholder="Escanear o tipear código...",
     label_visibility="collapsed",
-    key="campo_codigo",
+    key=f"campo_codigo_{st.session_state.input_key}",
 )
 
-if codigo and codigo != st.session_state.get("_ultimo_codigo", ""):
-    st.session_state["_ultimo_codigo"] = codigo
-
+if codigo:
     if st.session_state.df is None:
         st.warning("Primero cargá un archivo de stock.")
     else:
@@ -325,6 +323,8 @@ if codigo and codigo != st.session_state.get("_ultimo_codigo", ""):
             st.session_state.ultimo_color  = "err"
             agregar_log(f"✕  No encontrado: {codigo.strip()}", "err")
 
+    # Incrementar la key para que el próximo render cree un campo vacío
+    st.session_state.input_key += 1
     st.rerun()
 
 st.markdown('<hr class="sp-divider">', unsafe_allow_html=True)
@@ -429,7 +429,7 @@ with col_btn:
 with col_reset:
     if st.button("Reiniciar sesión", use_container_width=True):
         for key in ["df", "log", "ok_count", "err_count",
-                    "ultimo_estado", "ultimo_color", "_ultimo_codigo"]:
+                    "ultimo_estado", "ultimo_color", "input_key"]:
             if key in st.session_state:
                 del st.session_state[key]
         st.rerun()
