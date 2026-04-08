@@ -550,8 +550,8 @@ def build_export_xlsx(summary_data, demand):
 
     # Sheet 3: Stock quieto (estancado)
     ws3 = wb.create_sheet("Stock Quieto")
-    h3 = ["Artículo", "Talle", "Stock", "Días en Catálogo", "Estado"]
-    w3 = [40, 8, 8, 16, 14]
+    h3 = ["Artículo", "Talle", "Stock", "Precio", "Precio Promo", "Días en Catálogo", "Estado"]
+    w3 = [40, 8, 8, 12, 13, 16, 14]
     for col_idx, (h, w) in enumerate(zip(h3, w3), 1):
         cell = ws3.cell(row=1, column=col_idx, value=h)
         cell.font = header_font
@@ -567,14 +567,20 @@ def build_export_xlsx(summary_data, demand):
         "nuevo": None,
     }
 
+    price_fmt = '#,##0'
+
     stagnant = summary_data.get("stagnant", [])
     for r3, item in enumerate(stagnant, 2):
         tipo = item.get("tipo", "nuevo")
         row_fill3 = tipo_fill.get(tipo)
+        price = item.get("price", None) or None
+        promo = item.get("promo_price", None) or None
         vals = [
             item.get("product", ""),
             item.get("variant", ""),
             item.get("stock", 0),
+            price,
+            promo,
             item.get("days_in_catalog", None),
             tipo_label.get(tipo, tipo),
         ]
@@ -585,6 +591,8 @@ def build_export_xlsx(summary_data, demand):
             cell.alignment = center_align if c_idx > 1 else left_align
             if row_fill3:
                 cell.fill = row_fill3
+            if c_idx in (4, 5) and val:
+                cell.number_format = price_fmt
 
     ws3.freeze_panes = "A2"
 
