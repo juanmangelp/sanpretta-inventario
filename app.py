@@ -7,7 +7,7 @@ import os
 # ── Configuración de página ───────────────────────────────────────────────────
 st.set_page_config(
     page_title="San Pretta · Inventario",
-    page_icon="✦",
+    page_icon="🌸",
     layout="centered",
 )
 
@@ -291,32 +291,49 @@ st.markdown('<p style="text-align:center;color:#8A8078;font-family:\'Cormorant G
             'font-style:italic;font-size:0.9rem;margin-bottom:8px">— Ingresá o escaneá el código de barra —</p>',
             unsafe_allow_html=True)
 
-codigo = st.text_input(
-    "codigo",
-    value="",
-    placeholder="Escanear o tipear código...",
-    label_visibility="collapsed",
-    key=f"campo_codigo_{st.session_state.input_key}",
-)
-
-# Auto-foco: vuelve el cursor al campo después de cada scan
-st.components.v1.html(
+# Campo scanner con autofocus real dentro de un iframe (componente HTML)
+scanner_result = st.components.v1.html(
     """
-    <script>
-        function focusInput() {
-            const inputs = window.parent.document.querySelectorAll('input[type="text"]');
-            if (inputs.length > 0) {
-                inputs[0].focus();
-            }
+    <style>
+        body { margin: 0; background: transparent; }
+        #scan-input {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid #C9A98A;
+            border-radius: 2px;
+            font-size: 1.1rem;
+            text-align: center;
+            background: #ffffff;
+            color: #2C2C2C;
+            padding: 12px;
+            font-family: 'DM Sans', sans-serif;
+            outline: none;
         }
-        // Intentar inmediatamente y también con un pequeño delay
-        focusInput();
-        setTimeout(focusInput, 150);
-        setTimeout(focusInput, 400);
+        #scan-input:focus {
+            box-shadow: 0 0 0 2px #C9A98A44;
+        }
+    </style>
+    <input id="scan-input" type="text" placeholder="Escanear o tipear codigo..." autofocus />
+    <script>
+        const input = document.getElementById('scan-input');
+        input.focus();
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const val = input.value.trim();
+                if (val !== '') {
+                    window.parent.postMessage({type: 'streamlit:setComponentValue', value: val}, '*');
+                    input.value = '';
+                    input.focus();
+                }
+            }
+        });
     </script>
     """,
-    height=0,
+    height=58,
+    key=f"scanner_{st.session_state.input_key}",
 )
+
+codigo = scanner_result if scanner_result else ""
 
 if codigo:
     if st.session_state.df is None:
