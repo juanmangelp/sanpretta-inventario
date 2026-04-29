@@ -261,7 +261,7 @@ with col_help:
 </div>
 """, unsafe_allow_html=True)
 
-if archivo:
+if archivo and st.session_state.get("archivo_cargado") != archivo.name:
     try:
         if archivo.name.endswith(".csv"):
             df = pd.read_csv(archivo, skiprows=2, sep=None, engine="python",
@@ -279,17 +279,19 @@ if archivo:
                                   .str.replace(r"\.0$", "", regex=True).str.strip())
             df["_search_key"] = df["Código Barra"].str.lstrip("0")
 
-            if st.session_state.df is None:
-                agregar_log(f"── Archivo cargado: {archivo.name} ({len(df)} productos) ──", "info")
-                st.session_state.ok_count  = 0
-                st.session_state.err_count = 0
-                st.session_state.ultimo_estado = "—"
-
+            agregar_log(f"── Archivo cargado: {archivo.name} ({len(df)} productos) ──", "info")
+            st.session_state.ok_count  = 0
+            st.session_state.err_count = 0
+            st.session_state.ultimo_estado = "—"
             st.session_state.df = df
+            st.session_state.archivo_cargado = archivo.name
             st.success(f"✦  {len(df)} productos cargados · {archivo.name}")
 
     except Exception as e:
         st.error(f"Error al leer el archivo: {e}")
+elif archivo and st.session_state.get("archivo_cargado") == archivo.name:
+    # Archivo ya procesado: mostrar info sin tocar los conteos
+    st.success(f"✦  {len(st.session_state.df)} productos cargados · {archivo.name}")
 
 st.markdown('<hr class="sp-divider">', unsafe_allow_html=True)
 
@@ -466,7 +468,8 @@ with col_btn:
 with col_reset:
     if st.button("Reiniciar sesión", use_container_width=True):
         for key in ["df", "log", "ok_count", "err_count",
-                    "ultimo_estado", "ultimo_color", "campo_codigo"]:
+                    "ultimo_estado", "ultimo_color", "campo_codigo",
+                    "archivo_cargado"]:
             if key in st.session_state:
                 del st.session_state[key]
         st.rerun()
