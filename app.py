@@ -168,6 +168,16 @@ html, body, [class*="css"] {
 /* Ocultar cosas de Streamlit */
 #MainMenu, footer, header { visibility: hidden; }
 .block-container { padding-top: 0 !important; }
+
+/* Ocultar el botón submit del form del scanner (el Enter del scanner ya lo dispara) */
+[data-testid="stForm"] [data-testid="stFormSubmitButton"] {
+    display: none !important;
+}
+/* Quitar el borde del form */
+[data-testid="stForm"] {
+    border: none !important;
+    padding: 0 !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -179,7 +189,6 @@ if "ok_count"      not in st.session_state: st.session_state.ok_count = 0
 if "err_count"     not in st.session_state: st.session_state.err_count = 0
 if "ultimo_estado" not in st.session_state: st.session_state.ultimo_estado = "—"
 if "ultimo_color"  not in st.session_state: st.session_state.ultimo_color = ""
-if "input_key"     not in st.session_state: st.session_state.input_key = 0
 
 
 def agregar_log(msg, tipo="info"):
@@ -291,39 +300,45 @@ st.markdown('<p style="text-align:center;color:#8A8078;font-family:\'Cormorant G
             'font-style:italic;font-size:0.9rem;margin-bottom:8px">— Ingresá o escaneá el código de barra —</p>',
             unsafe_allow_html=True)
 
-codigo = st.text_input(
-    "codigo",
-    value="",
-    placeholder="Escanear o tipear código...",
-    label_visibility="collapsed",
-    key=f"campo_codigo_{st.session_state.input_key}",
-)
+# Formulario con clear_on_submit: el campo se vacía solo al apretar Enter
+with st.form(key="form_scanner", clear_on_submit=True, border=False):
+    codigo = st.text_input(
+        "codigo",
+        value="",
+        placeholder="Escanear o tipear código...",
+        label_visibility="collapsed",
+        key="campo_codigo",
+    )
+    # Submit oculto: el scanner manda Enter y el form se submitea solo
+    submitted = st.form_submit_button("Procesar", use_container_width=True)
 
-# Auto-foco: busca el input de Streamlit por placeholder y lo enfoca
-st.components.v1.html(
+# Auto-foco persistente: corre cada rerun, busca el input del form y lo enfoca
+st.markdown(
     """
     <script>
-        function tryFocus(attempts) {
-            if (attempts <= 0) return;
-            const inputs = window.parent.document.querySelectorAll('input[type="text"]');
-            let found = false;
-            inputs.forEach(function(inp) {
-                if (inp.placeholder && inp.placeholder.includes('Escanear')) {
-                    inp.focus();
-                    found = true;
+        (function() {
+            function focus() {
+                const doc = window.parent.document;
+                const inputs = doc.querySelectorAll('input[aria-label="codigo"]');
+                if (inputs.length > 0) {
+                    inputs[0].focus();
+                    inputs[0].select();
+                    return true;
                 }
-            });
-            if (!found) {
-                setTimeout(function() { tryFocus(attempts - 1); }, 120);
+                return false;
             }
-        }
-        tryFocus(10);
+            // Intenta varias veces hasta que el input esté en el DOM
+            let tries = 0;
+            const interval = setInterval(function() {
+                if (focus() || tries++ > 20) clearInterval(interval);
+            }, 100);
+        })();
     </script>
     """,
-    height=0,
+    unsafe_allow_html=True,
 )
 
-if codigo:
+if submitted and codigo:
     if st.session_state.df is None:
         st.warning("Primero cargá un archivo de stock.")
     else:
@@ -347,8 +362,6 @@ if codigo:
             st.session_state.ultimo_color  = "err"
             agregar_log(f"✕  No encontrado: {codigo.strip()}", "err")
 
-    # Incrementar la key para que el próximo render cree un campo vacío
-    st.session_state.input_key += 1
     st.rerun()
 
 st.markdown('<hr class="sp-divider">', unsafe_allow_html=True)
@@ -453,7 +466,7 @@ with col_btn:
 with col_reset:
     if st.button("Reiniciar sesión", use_container_width=True):
         for key in ["df", "log", "ok_count", "err_count",
-                    "ultimo_estado", "ultimo_color", "input_key"]:
+                    "ultimo_estado", "ultimo_color", "campo_codigo"]:
             if key in st.session_state:
                 del st.session_state[key]
         st.rerun()
