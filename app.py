@@ -299,6 +299,25 @@ codigo = st.text_input(
     key=f"campo_codigo_{st.session_state.input_key}",
 )
 
+# Auto-foco: vuelve el cursor al campo después de cada scan
+st.components.v1.html(
+    """
+    <script>
+        function focusInput() {
+            const inputs = window.parent.document.querySelectorAll('input[type="text"]');
+            if (inputs.length > 0) {
+                inputs[0].focus();
+            }
+        }
+        // Intentar inmediatamente y también con un pequeño delay
+        focusInput();
+        setTimeout(focusInput, 150);
+        setTimeout(focusInput, 400);
+    </script>
+    """,
+    height=0,
+)
+
 if codigo:
     if st.session_state.df is None:
         st.warning("Primero cargá un archivo de stock.")
