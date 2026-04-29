@@ -291,49 +291,37 @@ st.markdown('<p style="text-align:center;color:#8A8078;font-family:\'Cormorant G
             'font-style:italic;font-size:0.9rem;margin-bottom:8px">— Ingresá o escaneá el código de barra —</p>',
             unsafe_allow_html=True)
 
-# Campo scanner con autofocus real dentro de un iframe (componente HTML)
-scanner_result = st.components.v1.html(
-    """
-    <style>
-        body { margin: 0; background: transparent; }
-        #scan-input {
-            width: 100%;
-            box-sizing: border-box;
-            border: 1px solid #C9A98A;
-            border-radius: 2px;
-            font-size: 1.1rem;
-            text-align: center;
-            background: #ffffff;
-            color: #2C2C2C;
-            padding: 12px;
-            font-family: 'DM Sans', sans-serif;
-            outline: none;
-        }
-        #scan-input:focus {
-            box-shadow: 0 0 0 2px #C9A98A44;
-        }
-    </style>
-    <input id="scan-input" type="text" placeholder="Escanear o tipear codigo..." autofocus />
-    <script>
-        const input = document.getElementById('scan-input');
-        input.focus();
-        input.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                const val = input.value.trim();
-                if (val !== '') {
-                    window.parent.postMessage({type: 'streamlit:setComponentValue', value: val}, '*');
-                    input.value = '';
-                    input.focus();
-                }
-            }
-        });
-    </script>
-    """,
-    height=58,
-    key=f"scanner_{st.session_state.input_key}",
+codigo = st.text_input(
+    "codigo",
+    value="",
+    placeholder="Escanear o tipear código...",
+    label_visibility="collapsed",
+    key=f"campo_codigo_{st.session_state.input_key}",
 )
 
-codigo = scanner_result if scanner_result else ""
+# Auto-foco: busca el input de Streamlit por placeholder y lo enfoca
+st.components.v1.html(
+    """
+    <script>
+        function tryFocus(attempts) {
+            if (attempts <= 0) return;
+            const inputs = window.parent.document.querySelectorAll('input[type="text"]');
+            let found = false;
+            inputs.forEach(function(inp) {
+                if (inp.placeholder && inp.placeholder.includes('Escanear')) {
+                    inp.focus();
+                    found = true;
+                }
+            });
+            if (!found) {
+                setTimeout(function() { tryFocus(attempts - 1); }, 120);
+            }
+        }
+        tryFocus(10);
+    </script>
+    """,
+    height=0,
+)
 
 if codigo:
     if st.session_state.df is None:
